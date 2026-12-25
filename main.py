@@ -9,40 +9,41 @@ import sys
 def _solve_puzzle(add1, add2, result):
     addends = [add1, add2]
     words = addends + [result]
-    leading = set()
+    is_leading = [False] * 26
     for w in words:
         if len(w) > 1:
-            leading.add(w[0])
+            is_leading[ord(w[0]) - 65] = True
     max_len = max(len(w) for w in words)
-    # Per column (0 = units): addend letters and result letter (or None).
+    # Precompute per column (0 = units): distinct addend letters with
+    # multiplicities, and the result letter index (-1 if none).
     cols = []
     for col in range(max_len + 1):
-        add_letters = []
+        mult = {}
         for w in addends:
             if col < len(w):
-                add_letters.append(w[-1 - col])
-        res_letter = result[-1 - col] if col < len(result) else None
-        cols.append((add_letters, res_letter))
+                li = ord(w[-1 - col]) - 65
+                mult[li] = mult.get(li, 0) + 1
+        res_li = ord(result[-1 - col]) - 65 if col < len(result) else -1
+        cols.append((tuple(mult.items()), res_li))
     assign = [-1] * 26  # letter index -> digit
     used = [False] * 10
 
     def dfs(col, carry):
         if col > max_len:
             return carry == 0
-        add_letters, res_letter = cols[col]
-        # Unknown addend letters only; the result digit is derived from
-        # the column sum once the addends are known.
-        add_unknowns = []
-        multiplicity = {}
-        for ch in add_letters:
-            li = ord(ch) - 65
-            multiplicity[li] = multiplicity.get(li, 0) + 1
-            if assign[li] < 0 and li not in add_unknowns:
-                add_unknowns.append(li)
-        res_li = ord(res_letter) - 65 if res_letter is not None else -1
+        distinct, res_li = cols[col]
+        # Unknown addend letters only (in first-seen order); known ones
+        # contribute their value to the partial sum directly.
+        unknowns = []
+        partial = 0
+        for li, cnt in distinct:
+            if assign[li] >= 0:
+                partial += assign[li] * cnt
+            else:
+                unknowns.append((li, cnt, 1 if is_leading[li] else 0))
 
         def assign_addends(k, partial):
-            if k == len(add_unknowns):
+            if k == len(unknowns):
                 s = partial + carry
                 rd = s % 10
                 carry_out = s // 10
@@ -50,7 +51,7 @@ def _solve_puzzle(add1, add2, result):
                     return rd == 0 and dfs(col + 1, carry_out)
                 if assign[res_li] >= 0:
                     return assign[res_li] == rd and dfs(col + 1, carry_out)
-                if used[rd] or (rd == 0 and chr(res_li + 65) in leading):
+                if used[rd] or (rd == 0 and is_leading[res_li]):
                     return False
                 used[rd] = True
                 assign[res_li] = rd
@@ -59,21 +60,18 @@ def _solve_puzzle(add1, add2, result):
                 assign[res_li] = -1
                 used[rd] = False
                 return False
-            li = add_unknowns[k]
-            start = 1 if chr(li + 65) in leading else 0
+            li, cnt, start = unknowns[k]
             for dgt in range(start, 10):
                 if not used[dgt]:
                     used[dgt] = True
                     assign[li] = dgt
-                    if assign_addends(k + 1, partial + dgt * multiplicity[li]):
+                    if assign_addends(k + 1, partial + dgt * cnt):
                         return True
                     assign[li] = -1
                     used[dgt] = False
             return False
 
-        known_sum = sum(assign[ord(ch) - 65] for ch in add_letters
-                        if assign[ord(ch) - 65] >= 0)
-        return assign_addends(0, known_sum)
+        return assign_addends(0, partial)
 
     if not dfs(0, 0):
         return None
