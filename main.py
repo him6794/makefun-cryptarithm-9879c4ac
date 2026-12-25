@@ -61,7 +61,7 @@ def _solve_puzzle(add1, add2, result):
                 used[rd] = False
                 return False
             li, cnt, start = unknowns[k]
-            for dgt in range(start, 10):
+            for dgt in range(9, start-1, -1):
                 if not used[dgt]:
                     used[dgt] = True
                     assign[li] = dgt
