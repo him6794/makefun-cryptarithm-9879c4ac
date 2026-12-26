@@ -71,6 +71,23 @@ def _solve_puzzle(add1, add2, result):
                     used[dgt] = False
             return False
 
+        if not unknowns:
+            s = partial + carry
+            rd = s % 10
+            carry_out = s // 10
+            if res_li < 0:
+                return rd == 0 and dfs(col + 1, carry_out)
+            if assign[res_li] >= 0:
+                return assign[res_li] == rd and dfs(col + 1, carry_out)
+            if used[rd] or (rd == 0 and is_leading[res_li]):
+                return False
+            used[rd] = True
+            assign[res_li] = rd
+            if dfs(col + 1, carry_out):
+                return True
+            assign[res_li] = -1
+            used[rd] = False
+            return False
         return assign_addends(0, partial)
 
     if not dfs(0, 0):
