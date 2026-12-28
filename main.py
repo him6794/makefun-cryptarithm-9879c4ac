@@ -42,8 +42,8 @@ def _solve_puzzle(add1, add2, result):
             else:
                 unknowns.append((li, cnt, 1 if is_leading[li] else 0))
 
-        def assign_addends(k, partial):
-            if k == len(unknowns):
+        def assign_addends(k, partial, _nk=len(unknowns)):
+            if k == _nk:
                 s = partial + carry
                 rd = s % 10
                 carry_out = s // 10
@@ -61,6 +61,33 @@ def _solve_puzzle(add1, add2, result):
                 used[rd] = False
                 return False
             li, cnt, start = unknowns[k]
+            if k + 1 == _nk:
+                # last unknown: inline the leaf, no extra call
+                for dgt in range(9, start - 1, -1):
+                    if used[dgt]:
+                        continue
+                    used[dgt] = True
+                    assign[li] = dgt
+                    s = partial + dgt * cnt + carry
+                    rd = s % 10
+                    carry_out = s // 10
+                    ok = False
+                    if res_li < 0:
+                        ok = rd == 0 and dfs(col + 1, carry_out)
+                    elif assign[res_li] >= 0:
+                        ok = assign[res_li] == rd and dfs(col + 1, carry_out)
+                    elif not used[rd] and not (rd == 0 and is_leading[res_li]):
+                        used[rd] = True
+                        assign[res_li] = rd
+                        ok = dfs(col + 1, carry_out)
+                        if not ok:
+                            assign[res_li] = -1
+                            used[rd] = False
+                    if ok:
+                        return True
+                    assign[li] = -1
+                    used[dgt] = False
+                return False
             for dgt in range(9, start-1, -1):
                 if not used[dgt]:
                     used[dgt] = True
