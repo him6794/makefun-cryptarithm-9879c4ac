@@ -64,12 +64,13 @@ def _solve_puzzle(add1, add2, result):
             li, cnt, start = unknowns[k]
             if k + 1 == _nk:
                 # last unknown: inline the leaf, no extra call
+                _pc = partial + carry
                 for dgt in _DIGITS[start]:
                     if used[dgt]:
                         continue
                     used[dgt] = True
                     assign[li] = dgt
-                    s = partial + dgt * cnt + carry
+                    s = _pc + dgt * cnt
                     rd = s % 10
                     carry_out = s // 10
                     ok = False
