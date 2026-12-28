@@ -63,8 +63,35 @@ def _solve_puzzle(add1, add2, result):
                 return False
             li, cnt, start = unknowns[k]
             if k + 1 == _nk:
-                # last unknown: inline the leaf, no extra call
+                # last unknown: inline the leaf, no extra call. If the
+                # result digit is already known (or absent, or is this
+                # letter itself with cnt 2), the digit is forced by a
+                # mod-10 congruence (cnt is 1 or 2) - try only those.
                 _pc = partial + carry
+                if res_li < 0 or assign[res_li] >= 0 or (res_li == li and cnt == 2):
+                    if res_li == li:
+                        tgt = (-_pc) % 10
+                        cands = (tgt,) if tgt >= start else ()
+                    elif res_li < 0:
+                        tgt = (-_pc) % 10
+                        cands = (tgt,) if cnt == 1 and tgt >= start else \
+                            tuple(d for d in (tgt // 2 + 5, tgt // 2)
+                                  if d >= start) if cnt == 2 and tgt % 2 == 0 else ()
+                    else:
+                        tgt = (assign[res_li] - _pc) % 10
+                        cands = (tgt,) if cnt == 1 and tgt >= start else \
+                            tuple(d for d in (tgt // 2 + 5, tgt // 2)
+                                  if d >= start) if cnt == 2 and tgt % 2 == 0 else ()
+                    for dgt in cands:
+                        if used[dgt]:
+                            continue
+                        used[dgt] = True
+                        assign[li] = dgt
+                        if dfs(col + 1, (_pc + dgt * cnt) // 10):
+                            return True
+                        assign[li] = -1
+                        used[dgt] = False
+                    return False
                 for dgt in _DIGITS[start]:
                     if used[dgt]:
                         continue
