@@ -6,6 +6,7 @@ import sys
 # found is returned (tests are unique-solution).
 
 
+_DIGITS = {0: tuple(range(9, -1, -1)), 1: tuple(range(9, 0, -1))}
 def _solve_puzzle(add1, add2, result):
     addends = [add1, add2]
     words = addends + [result]
@@ -63,7 +64,7 @@ def _solve_puzzle(add1, add2, result):
             li, cnt, start = unknowns[k]
             if k + 1 == _nk:
                 # last unknown: inline the leaf, no extra call
-                for dgt in range(9, start - 1, -1):
+                for dgt in _DIGITS[start]:
                     if used[dgt]:
                         continue
                     used[dgt] = True
@@ -88,7 +89,7 @@ def _solve_puzzle(add1, add2, result):
                     assign[li] = -1
                     used[dgt] = False
                 return False
-            for dgt in range(9, start-1, -1):
+            for dgt in _DIGITS[start]:
                 if not used[dgt]:
                     used[dgt] = True
                     assign[li] = dgt
