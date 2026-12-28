@@ -7,6 +7,7 @@ import sys
 
 
 _DIGITS = {0: tuple(range(9, -1, -1)), 1: tuple(range(9, 0, -1))}
+_HALF = tuple((t // 2 + 5, t // 2) if t % 2 == 0 else () for t in range(10))
 def _solve_puzzle(add1, add2, result):
     addends = [add1, add2]
     words = addends + [result]
@@ -75,13 +76,13 @@ def _solve_puzzle(add1, add2, result):
                     elif res_li < 0:
                         tgt = (-_pc) % 10
                         cands = (tgt,) if cnt == 1 and tgt >= start else \
-                            tuple(d for d in (tgt // 2 + 5, tgt // 2)
-                                  if d >= start) if cnt == 2 and tgt % 2 == 0 else ()
+                            tuple(d for d in _HALF[tgt]
+                                  if d >= start) if cnt == 2 else ()
                     else:
                         tgt = (assign[res_li] - _pc) % 10
                         cands = (tgt,) if cnt == 1 and tgt >= start else \
-                            tuple(d for d in (tgt // 2 + 5, tgt // 2)
-                                  if d >= start) if cnt == 2 and tgt % 2 == 0 else ()
+                            tuple(d for d in _HALF[tgt]
+                                  if d >= start) if cnt == 2 else ()
                     for dgt in cands:
                         if used[dgt]:
                             continue
